@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pyc
+.env
+data/*.db
+logs/
+node_modules/
+frontend/out/
+frontend/.next/
+.DS_Store
+*.egg-info/

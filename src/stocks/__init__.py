@@ -1,0 +1,1 @@
+"""Stock copy-trading module."""

@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Polybot Dashboard</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --card: #12121a;
+    --border: #1e1e2e;
+    --text: #e0e0e8;
+    --text-dim: #6b6b80;
+    --green: #00e676;
+    --green-bg: rgba(0,230,118,0.08);
+    --red: #ff5252;
+    --red-bg: rgba(255,82,82,0.08);
+    --blue: #448aff;
+    --blue-bg: rgba(68,138,255,0.08);
+    --purple: #7c4dff;
+    --yellow: #ffd740;
+    --yellow-bg: rgba(255,215,64,0.08);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro', 'Segoe UI', system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    padding: 20px;
+    min-height: 100vh;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .badge-paper { background: var(--yellow-bg); color: var(--yellow); }
+  .badge-live { background: var(--green-bg); color: var(--green); }
+  .badge-paused { background: var(--red-bg); color: var(--red); }
+  .badge-active { background: var(--green-bg); color: var(--green); }
+
+  .uptime { color: var(--text-dim); font-size: 12px; }
+  .refresh-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -1px;
+  }
+
+  .stat-sub {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  .positive { color: var(--green); }
+  .negative { color: var(--red); }
+  .neutral { color: var(--text-dim); }
+
+  .section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-title {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+  }
+
+  .section-count {
+    font-size: 12px;
+    color: var(--text-dim);
+    background: var(--bg);
+    padding: 2px 10px;
+    border-radius: 10px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th {
+    text-align: left;
+    padding: 10px 16px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-dim);
+    font-weight: 500;
+    background: rgba(255,255,255,0.02);
+  }
+
+  td {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+  }
+
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .side-yes {
+    color: var(--green);
+    font-weight: 600;
+    background: var(--green-bg);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+  }
+
+  .side-no {
+    color: var(--red);
+    font-weight: 600;
+    background: var(--red-bg);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+  }
+
+  .market-name {
+    max-width: 320px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pnl-pill {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    font-size: 12px;
+  }
+
+  .pnl-positive { background: var(--green-bg); color: var(--green); }
+  .pnl-negative { background: var(--red-bg); color: var(--red); }
+
+  .progress-bar {
+    width: 100%;
+    height: 6px;
+    background: var(--bg);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.5s ease;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .config-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+
+  .config-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .config-key { color: var(--text-dim); font-size: 12px; }
+  .config-val { font-weight: 600; font-size: 13px; }
+
+  .empty-state {
+    padding: 40px;
+    text-align: center;
+    color: var(--text-dim);
+  }
+
+  .edge-bar {
+    width: 60px;
+    height: 4px;
+    background: var(--bg);
+    border-radius: 2px;
+    display: inline-block;
+    vertical-align: middle;
+    margin-left: 6px;
+  }
+
+  .edge-fill {
+    height: 100%;
+    background: var(--blue);
+    border-radius: 2px;
+  }
+
+  /* Search & Bet */
+  .search-bar {
+    display: flex;
+    gap: 8px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .search-bar input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+  }
+
+  .search-bar input:focus { border-color: var(--blue); }
+  .search-bar input::placeholder { color: var(--text-dim); }
+
+  .btn {
+    padding: 8px 20px;
+    border-radius: 8px;
+    border: none;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+
+  .btn:hover { opacity: 0.85; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-blue { background: var(--blue); color: #fff; }
+  .btn-green { background: var(--green); color: #000; }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-sm { padding: 4px 12px; font-size: 11px; }
+  .btn-close { background: var(--red-bg); color: var(--red); border: 1px solid rgba(255,82,82,0.2); }
+
+  .search-result {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .search-result:hover { background: rgba(255,255,255,0.02); }
+
+  .sr-info { flex: 1; min-width: 0; }
+
+  .sr-question {
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sr-meta {
+    font-size: 11px;
+    color: var(--text-dim);
+    display: flex;
+    gap: 12px;
+  }
+
+  .sr-prices {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .sr-price {
+    text-align: center;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    min-width: 70px;
+  }
+
+  .sr-price-yes { background: var(--green-bg); color: var(--green); }
+  .sr-price-no { background: var(--red-bg); color: var(--red); }
+  .sr-price-label { font-size: 10px; opacity: 0.7; }
+  .sr-price-val { font-size: 16px; font-weight: 700; }
+
+  .sr-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  /* Bet modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.active { display: flex; }
+
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    width: 400px;
+    max-width: 90vw;
+  }
+
+  .modal h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .modal-market {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 20px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .modal-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .modal-label { font-size: 12px; color: var(--text-dim); }
+
+  .modal-side-btns {
+    display: flex;
+    gap: 6px;
+  }
+
+  .modal-side-btn {
+    padding: 6px 20px;
+    border-radius: 6px;
+    border: 2px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .modal-side-btn.selected-yes { border-color: var(--green); color: var(--green); background: var(--green-bg); }
+  .modal-side-btn.selected-no { border-color: var(--red); color: var(--red); background: var(--red-bg); }
+
+  .modal-input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    color: var(--text);
+    font-size: 14px;
+    width: 100px;
+    text-align: right;
+    outline: none;
+  }
+
+  .modal-input:focus { border-color: var(--blue); }
+
+  .modal-summary {
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 16px 0;
+    font-size: 12px;
+    color: var(--text-dim);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .modal-actions .btn { flex: 1; padding: 12px; }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    padding: 12px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    z-index: 200;
+    animation: fadeIn 0.2s;
+  }
+
+  .toast-success { background: var(--green); color: #000; }
+  .toast-error { background: var(--red); color: #fff; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0;
+  }
+
+  .tab {
+    padding: 10px 24px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-dim);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+  }
+
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--blue); }
+  .tab.active-stocks { color: var(--purple); border-bottom-color: var(--purple); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .tab-badge {
+    font-size: 10px;
+    background: var(--bg);
+    padding: 1px 6px;
+    border-radius: 8px;
+    margin-left: 6px;
+  }
+
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: repeat(2, 1fr); }
+    .two-col { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 600px) {
+    .grid { grid-template-columns: 1fr; }
+    body { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Polybot</h1>
+  <div class="header-right">
+    <span class="uptime" id="uptime"></span>
+    <span class="badge" id="mode-badge"></span>
+    <button class="btn btn-sm" id="toggle-btn" onclick="toggleBot()">...</button>
+    <div class="refresh-dot" id="refresh-dot"></div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('polymarket')">Polymarket <span class="tab-badge" id="poly-tab-count">0</span></div>
+  <div class="tab" onclick="switchTab('stocks')">Stocks <span class="tab-badge" id="stocks-tab-count">0</span></div>
+</div>
+
+<div class="tab-content active" id="tab-polymarket">
+
+<div class="grid" id="summary-grid">
+  <div class="stat-card">
+    <div class="stat-label">Daily P&L</div>
+    <div class="stat-value" id="daily-pnl">--</div>
+    <div class="stat-sub" id="daily-trades"></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Exposure</div>
+    <div class="stat-value" id="exposure">--</div>
+    <div class="stat-sub" id="exposure-sub"></div>
+    <div class="progress-bar"><div class="progress-fill" id="exposure-bar" style="width:0%;background:var(--blue)"></div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Open Positions</div>
+    <div class="stat-value" id="position-count">--</div>
+    <div class="stat-sub" id="position-sub"></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Win Rate</div>
+    <div class="stat-value" id="win-rate">--</div>
+    <div class="stat-sub" id="win-rate-sub"></div>
+  </div>
+</div>
+
+<div class="section" id="search-section">
+  <div class="section-header">
+    <span class="section-title">Search & Bet</span>
+  </div>
+  <div class="search-bar">
+    <input type="text" id="search-input" placeholder="Search markets... (e.g. Bitcoin, Trump, NBA, AI)" />
+    <button class="btn btn-blue" id="search-btn" onclick="doSearch()">Search</button>
+  </div>
+  <div id="search-results"></div>
+</div>
+
+<div class="section" id="positions-section">
+  <div class="section-header">
+    <span class="section-title">Open Positions</span>
+    <span class="section-count" id="positions-count">0</span>
+  </div>
+  <div id="positions-body"></div>
+</div>
+
+<!-- Bet Modal -->
+<div class="modal-overlay" id="bet-modal">
+  <div class="modal">
+    <h3 id="modal-title">Place Bet</h3>
+    <div class="modal-market" id="modal-market"></div>
+    <div class="modal-row">
+      <span class="modal-label">Side</span>
+      <div class="modal-side-btns">
+        <button class="modal-side-btn" id="modal-yes-btn" onclick="selectSide('YES')">YES</button>
+        <button class="modal-side-btn" id="modal-no-btn" onclick="selectSide('NO')">NO</button>
+      </div>
+    </div>
+    <div class="modal-row">
+      <span class="modal-label">Price</span>
+      <span id="modal-price" style="font-weight:600"></span>
+    </div>
+    <div class="modal-row">
+      <span class="modal-label">Amount (USD)</span>
+      <input type="number" class="modal-input" id="modal-amount" value="5" min="1" step="1" oninput="updateModalSummary()" />
+    </div>
+    <div class="modal-summary">
+      <span>Shares: <b id="modal-shares">0</b></span>
+      <span>Potential: <b id="modal-potential">$0</b></span>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-red" onclick="closeBetModal()">Cancel</button>
+      <button class="btn btn-green" id="modal-submit" onclick="submitBet()">Place Bet</button>
+    </div>
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="section" id="opportunities-section">
+    <div class="section-header">
+      <span class="section-title">Opportunities</span>
+      <span class="section-count" id="opps-count">0</span>
+    </div>
+    <div id="opportunities-body"></div>
+  </div>
+
+  <div class="section" id="history-section">
+    <div class="section-header">
+      <span class="section-title">Recent Trades</span>
+      <span class="section-count" id="history-count">0</span>
+    </div>
+    <div id="history-body"></div>
+  </div>
+</div>
+
+</div><!-- end tab-polymarket -->
+
+<div class="tab-content" id="tab-stocks">
+
+<div class="grid">
+  <div class="stat-card">
+    <div class="stat-label">Stock Exposure</div>
+    <div class="stat-value" id="stock-exposure">--</div>
+    <div class="stat-sub" id="stock-exposure-sub"></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Stock Positions</div>
+    <div class="stat-value" id="stock-pos-count">0</div>
+    <div class="stat-sub" id="stock-pos-sub"></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Politicians</div>
+    <div class="stat-value" id="stock-politicians">--</div>
+    <div class="stat-sub" id="stock-politicians-sub"></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Status</div>
+    <div class="stat-value" id="stock-status">--</div>
+    <div class="stat-sub" id="stock-status-sub"></div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-title">Buy Stock</span>
+  </div>
+  <div class="search-bar">
+    <input type="text" id="stock-symbol-input" placeholder="Enter symbol (e.g. AAPL, TSLA, NVDA)" style="text-transform:uppercase" />
+    <input type="number" id="stock-amount-input" placeholder="$ Amount" value="50" min="10" style="width:100px" class="modal-input" />
+    <button class="btn btn-green" onclick="buyStock()">Buy</button>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-title">Politician Trades</span>
+    <span class="section-count" id="pol-trades-count">0</span>
+  </div>
+  <div id="pol-trades-body"></div>
+</div>
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-title">Stock Positions</span>
+    <span class="section-count" id="stock-positions-count">0</span>
+  </div>
+  <div id="stock-positions-body"></div>
+</div>
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-title">Stock Trade History</span>
+    <span class="section-count" id="stock-history-count">0</span>
+  </div>
+  <div id="stock-history-body"></div>
+</div>
+
+</div><!-- end tab-stocks -->
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-title">Configuration</span>
+  </div>
+  <div class="config-grid" id="config-body"></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => n < 0 ? `-$${Math.abs(n).toFixed(2)}` : `$${n.toFixed(2)}`;
+const fmtK = n => n >= 1000 ? `$${(n/1000).toFixed(0)}k` : `$${n.toFixed(0)}`;
+const pnlClass = n => n >= 0 ? 'positive' : 'negative';
+const pillClass = n => n >= 0 ? 'pnl-positive' : 'pnl-negative';
+
+async function fetchAll() {
+  try {
+    const [status, positions, stats, opps, history, cfg] = await Promise.all([
+      fetch('/api/status').then(r => r.json()),
+      fetch('/api/positions').then(r => r.json()),
+      fetch('/api/stats').then(r => r.json()),
+      fetch('/api/opportunities').then(r => r.json()),
+      fetch('/api/history').then(r => r.json()),
+      fetch('/api/config').then(r => r.json()),
+    ]);
+
+    renderStatus(status);
+    renderSummary(stats);
+    renderPositions(positions);
+    renderOpportunities(opps);
+    renderHistory(history);
+    renderConfig(cfg);
+
+    $('poly-tab-count').textContent = positions.count;
+    $('refresh-dot').style.background = 'var(--green)';
+  } catch (e) {
+    $('refresh-dot').style.background = 'var(--red)';
+    console.error('Fetch error:', e);
+  }
+}
+
+let _isPaused = false;
+function renderStatus(s) {
+  _isPaused = s.paused;
+  $('uptime').textContent = s.uptime;
+  const mb = $('mode-badge');
+  mb.textContent = s.mode;
+  mb.className = `badge ${s.mode === 'PAPER' ? 'badge-paper' : 'badge-live'}`;
+  const tb = $('toggle-btn');
+  if (s.paused) {
+    tb.textContent = 'Resume';
+    tb.className = 'btn btn-sm btn-green';
+  } else {
+    tb.textContent = 'Pause';
+    tb.className = 'btn btn-sm btn-red';
+  }
+}
+
+async function toggleBot() {
+  const endpoint = _isPaused ? '/api/resume' : '/api/pause';
+  try {
+    await fetch(endpoint, {method:'POST'});
+    fetchAll();
+  } catch(e) {
+    showToast('Failed to toggle', true);
+  }
+}
+
+function renderSummary(s) {
+  const pnl = s.daily.total_pnl_usd;
+  $('daily-pnl').textContent = fmt(pnl);
+  $('daily-pnl').className = `stat-value ${pnlClass(pnl)}`;
+  $('daily-trades').textContent = `${s.daily.total_trades} trades today`;
+
+  $('exposure').textContent = fmt(s.exposure.current_usd);
+  $('exposure-sub').textContent = `of ${fmt(s.exposure.max_usd)} max`;
+  $('exposure-bar').style.width = `${Math.min(s.exposure.utilization_percent, 100)}%`;
+
+  $('position-count').textContent = s.positions.open;
+  $('position-sub').textContent = `of ${s.positions.max} max`;
+
+  const wr = s.daily.win_rate;
+  $('win-rate').textContent = s.daily.total_trades > 0 ? `${wr}%` : '--';
+  $('win-rate-sub').textContent = `${s.daily.winning_trades}W / ${s.daily.losing_trades}L`;
+}
+
+function renderPositions(data) {
+  $('positions-count').textContent = data.count;
+  if (!data.positions.length) {
+    $('positions-body').innerHTML = '<div class="empty-state">No open positions</div>';
+    return;
+  }
+  let html = `<table>
+    <tr><th>ID</th><th>Market</th><th>Side</th><th>Entry</th><th>Current</th><th>Value</th><th>P&L</th><th>Held</th><th></th></tr>`;
+  for (const p of data.positions) {
+    const sc = p.side === 'YES' ? 'side-yes' : 'side-no';
+    const pc = pillClass(p.pnl_usd);
+    html += `<tr>
+      <td>#${p.id}</td>
+      <td class="market-name">${esc(p.market)}</td>
+      <td><span class="${sc}">${p.side}</span></td>
+      <td>${p.entry_price.toFixed(4)}</td>
+      <td>${p.current_price.toFixed(4)}</td>
+      <td>${fmt(p.current_value_usd)}</td>
+      <td><span class="pnl-pill ${pc}">${fmt(p.pnl_usd)} (${p.pnl_percent > 0 ? '+' : ''}${p.pnl_percent}%)</span></td>
+      <td style="color:var(--text-dim)">${p.held}</td>
+      <td><button class="btn btn-sm btn-close" onclick="closePosition(${p.id})">Close</button></td>
+    </tr>`;
+  }
+  $('positions-body').innerHTML = html + '</table>';
+}
+
+function renderOpportunities(data) {
+  $('opps-count').textContent = data.count;
+  if (!data.opportunities.length) {
+    $('opportunities-body').innerHTML = '<div class="empty-state">Scanning...</div>';
+    return;
+  }
+  let html = `<table>
+    <tr><th>Market</th><th>Side</th><th>Edge</th><th>Conv.</th><th>Size</th></tr>`;
+  for (const o of data.opportunities.slice(0, 10)) {
+    const sc = o.side === 'YES' ? 'side-yes' : 'side-no';
+    const edgeW = Math.min(o.edge / 30 * 100, 100);
+    html += `<tr>
+      <td class="market-name">${esc(o.market)}</td>
+      <td><span class="${sc}">${o.side}</span> <span style="color:var(--text-dim)">${o.probability.toFixed(2)}</span></td>
+      <td>${o.edge.toFixed(1)}% <span class="edge-bar"><span class="edge-fill" style="width:${edgeW}%"></span></span></td>
+      <td>${o.conviction.toFixed(2)}</td>
+      <td>${fmt(o.suggested_size_usd)}</td>
+    </tr>`;
+  }
+  $('opportunities-body').innerHTML = html + '</table>';
+}
+
+function renderHistory(data) {
+  $('history-count').textContent = data.count;
+  if (!data.trades.length) {
+    $('history-body').innerHTML = '<div class="empty-state">No trades yet</div>';
+    return;
+  }
+  let html = `<table>
+    <tr><th>Market</th><th>Side</th><th>P&L</th><th>Status</th></tr>`;
+  for (const t of data.trades) {
+    const sc = t.side === 'YES' ? 'side-yes' : 'side-no';
+    const pc = pillClass(t.pnl_usd);
+    const st = t.status === 'STOPPED' ? 'STOP' : t.won ? 'WIN' : 'LOSS';
+    html += `<tr>
+      <td class="market-name">${esc(t.market)}</td>
+      <td><span class="${sc}">${t.side}</span></td>
+      <td><span class="pnl-pill ${pc}">${fmt(t.pnl_usd)}</span></td>
+      <td style="color:var(--text-dim)">${st}</td>
+    </tr>`;
+  }
+  $('history-body').innerHTML = html + '</table>';
+}
+
+function renderConfig(cfg) {
+  const items = [
+    ['Buy YES <', `${(cfg.strategy.buy_yes_threshold * 100).toFixed(0)}%`],
+    ['Buy NO >', `${(cfg.strategy.buy_no_threshold * 100).toFixed(0)}%`],
+    ['Take Profit', `+${cfg.strategy.take_profit_percent}%`],
+    ['Stop Loss', `-${cfg.strategy.stop_loss_percent}%`],
+    ['Max Position', fmt(cfg.risk.max_position_size_usd)],
+    ['Max Daily Loss', fmt(cfg.risk.max_daily_loss_usd)],
+    ['Max Exposure', fmt(cfg.risk.max_total_exposure_usd)],
+    ['Min Liquidity', fmtK(cfg.risk.min_liquidity_usd)],
+    ['Trailing Stop', `${cfg.strategy.trailing_stop_percent}%`],
+    ['Stale Exit', `${cfg.strategy.stale_position_hours}h`],
+    ['Min Volume 24h', fmtK(cfg.strategy.min_volume_24h_usd)],
+    ['Min Conviction', cfg.strategy.min_conviction],
+  ];
+  let html = '';
+  for (const [k, v] of items) {
+    html += `<div class="config-item"><span class="config-key">${k}</span><span class="config-val">${v}</span></div>`;
+  }
+  $('config-body').innerHTML = html;
+}
+
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// ── Search ──
+let searchTimer;
+$('search-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doSearch();
+});
+$('search-input').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    if ($('search-input').value.length >= 3) doSearch();
+  }, 500);
+});
+
+async function doSearch() {
+  const q = $('search-input').value.trim();
+  if (q.length < 2) return;
+  $('search-btn').disabled = true;
+  $('search-btn').textContent = '...';
+  try {
+    const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`).then(r => r.json());
+    renderSearchResults(res);
+  } catch (e) {
+    $('search-results').innerHTML = '<div class="empty-state">Search failed</div>';
+  }
+  $('search-btn').disabled = false;
+  $('search-btn').textContent = 'Search';
+}
+
+function renderSearchResults(data) {
+  if (!data.results || !data.results.length) {
+    $('search-results').innerHTML = '<div class="empty-state">No markets found</div>';
+    return;
+  }
+  let html = '';
+  for (const m of data.results) {
+    const vol = m.volume_24h >= 1000 ? `$${(m.volume_24h/1000).toFixed(0)}k` : `$${m.volume_24h.toFixed(0)}`;
+    const liq = m.liquidity >= 1000 ? `$${(m.liquidity/1000).toFixed(0)}k` : `$${m.liquidity.toFixed(0)}`;
+    html += `<div class="search-result">
+      <div class="sr-info">
+        <div class="sr-question">${esc(m.question)}</div>
+        <div class="sr-meta">
+          <span>Vol 24h: ${vol}</span>
+          <span>Liq: ${liq}</span>
+          ${m.end_date ? `<span>Ends: ${m.end_date}</span>` : ''}
+        </div>
+      </div>
+      <div class="sr-prices">
+        <div class="sr-price sr-price-yes">
+          <div class="sr-price-label">YES</div>
+          <div class="sr-price-val">${(m.yes_price * 100).toFixed(0)}c</div>
+        </div>
+        <div class="sr-price sr-price-no">
+          <div class="sr-price-label">NO</div>
+          <div class="sr-price-val">${(m.no_price * 100).toFixed(0)}c</div>
+        </div>
+      </div>
+      <div class="sr-actions">
+        <button class="btn btn-sm btn-green" onclick='openBetModal(${JSON.stringify(m).replace(/'/g,"&#39;")}, "YES")'>Buy YES</button>
+        <button class="btn btn-sm btn-red" onclick='openBetModal(${JSON.stringify(m).replace(/'/g,"&#39;")}, "NO")'>Buy NO</button>
+      </div>
+    </div>`;
+  }
+  $('search-results').innerHTML = html;
+}
+
+// ── Bet Modal ──
+let currentBetMarket = null;
+let currentBetSide = 'YES';
+
+function openBetModal(market, side) {
+  currentBetMarket = market;
+  currentBetSide = side;
+  $('modal-market').textContent = market.question;
+  selectSide(side);
+  $('modal-amount').value = '5';
+  updateModalSummary();
+  $('bet-modal').classList.add('active');
+}
+
+function closeBetModal() {
+  $('bet-modal').classList.remove('active');
+  currentBetMarket = null;
+}
+
+function selectSide(side) {
+  currentBetSide = side;
+  const yb = $('modal-yes-btn'), nb = $('modal-no-btn');
+  yb.className = 'modal-side-btn' + (side === 'YES' ? ' selected-yes' : '');
+  nb.className = 'modal-side-btn' + (side === 'NO' ? ' selected-no' : '');
+  const price = side === 'YES' ? currentBetMarket.yes_price : currentBetMarket.no_price;
+  $('modal-price').textContent = `${(price * 100).toFixed(1)}c ($${price.toFixed(4)})`;
+  updateModalSummary();
+}
+
+function updateModalSummary() {
+  if (!currentBetMarket) return;
+  const amt = parseFloat($('modal-amount').value) || 0;
+  const price = currentBetSide === 'YES' ? currentBetMarket.yes_price : currentBetMarket.no_price;
+  const shares = price > 0 ? amt / price : 0;
+  const potential = shares * 1.0; // shares pay $1 if correct
+  $('modal-shares').textContent = shares.toFixed(1);
+  $('modal-potential').textContent = `$${potential.toFixed(2)}`;
+}
+
+async function submitBet() {
+  if (!currentBetMarket) return;
+  const amt = parseFloat($('modal-amount').value);
+  if (!amt || amt < 1) { showToast('Minimum $1', true); return; }
+
+  const price = currentBetSide === 'YES' ? currentBetMarket.yes_price : currentBetMarket.no_price;
+  const tokenId = currentBetSide === 'YES' ? currentBetMarket.yes_token_id : currentBetMarket.no_token_id;
+
+  $('modal-submit').disabled = true;
+  $('modal-submit').textContent = 'Placing...';
+
+  try {
+    const res = await fetch('/api/bet', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        condition_id: currentBetMarket.condition_id,
+        question: currentBetMarket.question,
+        token_id: tokenId,
+        side: currentBetSide,
+        price: price,
+        size_usd: amt,
+      }),
+    }).then(r => r.json());
+
+    if (res.success) {
+      showToast(res.message);
+      closeBetModal();
+      fetchAll();
+    } else {
+      showToast(res.error, true);
+    }
+  } catch (e) {
+    showToast('Bet failed: ' + e.message, true);
+  }
+
+  $('modal-submit').disabled = false;
+  $('modal-submit').textContent = 'Place Bet';
+}
+
+// ── Close Position ──
+async function closePosition(id) {
+  if (!confirm(`Close position #${id}?`)) return;
+  try {
+    const res = await fetch(`/api/close/${id}`, {method:'POST'}).then(r => r.json());
+    if (res.success) {
+      showToast(res.message);
+      fetchAll();
+    } else {
+      showToast(res.error, true);
+    }
+  } catch (e) {
+    showToast('Close failed', true);
+  }
+}
+
+// ── Toast ──
+function showToast(msg, isError) {
+  const t = document.createElement('div');
+  t.className = `toast ${isError ? 'toast-error' : 'toast-success'}`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// Close modal on overlay click
+$('bet-modal').addEventListener('click', e => {
+  if (e.target === $('bet-modal')) closeBetModal();
+});
+
+// ── Tabs ──
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active', 'active-stocks'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  const tabEl = document.querySelector(`.tab[onclick*="${tab}"]`);
+  tabEl.classList.add(tab === 'stocks' ? 'active-stocks' : 'active');
+  $(`tab-${tab}`).classList.add('active');
+}
+
+// ── Stock Data ──
+async function fetchStocks() {
+  try {
+    const [status, positions, history, stats, politicians] = await Promise.all([
+      fetch('/api/stocks/status').then(r => r.json()),
+      fetch('/api/stocks/positions').then(r => r.json()),
+      fetch('/api/stocks/history').then(r => r.json()),
+      fetch('/api/stocks/stats').then(r => r.json()),
+      fetch('/api/stocks/politicians').then(r => r.json()),
+    ]);
+
+    $('stocks-tab-count').textContent = positions.count;
+    $('stock-exposure').textContent = fmt(stats.exposure_usd);
+    $('stock-exposure-sub').textContent = `of ${fmt(stats.max_exposure_usd)} max`;
+    $('stock-pos-count').textContent = stats.positions;
+    $('stock-pos-sub').textContent = `of ${stats.max_positions} max`;
+
+    if (status.enabled) {
+      $('stock-status').textContent = status.paper ? 'PAPER' : 'LIVE';
+      $('stock-status').className = `stat-value ${status.paper ? '' : 'positive'}`;
+      $('stock-status-sub').textContent = 'Connected to Alpaca';
+      $('stock-politicians').textContent = status.politicians.length;
+      $('stock-politicians-sub').textContent = status.politicians.join(', ');
+    } else {
+      $('stock-status').textContent = 'OFF';
+      $('stock-status').className = 'stat-value neutral';
+      $('stock-status-sub').textContent = 'Add Alpaca + Finnhub keys to .env';
+      $('stock-politicians').textContent = '--';
+    }
+
+    renderStockPositions(positions);
+    renderStockHistory(history);
+    renderPoliticianTrades(politicians);
+  } catch(e) {
+    console.error('Stock fetch error:', e);
+  }
+}
+
+function renderStockPositions(data) {
+  $('stock-positions-count').textContent = data.count;
+  if (!data.positions.length) {
+    $('stock-positions-body').innerHTML = '<div class="empty-state">No open stock positions</div>';
+    return;
+  }
+  let html = `<table><tr><th>ID</th><th>Symbol</th><th>Entry</th><th>Current</th><th>Shares</th><th>Value</th><th>P&L</th><th>Held</th><th></th></tr>`;
+  for (const p of data.positions) {
+    const pc = pillClass(p.pnl_usd);
+    html += `<tr>
+      <td>#${p.id}</td>
+      <td><b>${esc(p.symbol)}</b><br><span style="color:var(--text-dim);font-size:11px">${esc(p.label)}</span></td>
+      <td>$${p.entry_price.toFixed(2)}</td>
+      <td>$${p.current_price.toFixed(2)}</td>
+      <td>${p.shares}</td>
+      <td>${fmt(p.current_value_usd)}</td>
+      <td><span class="pnl-pill ${pc}">${fmt(p.pnl_usd)} (${p.pnl_percent > 0 ? '+' : ''}${p.pnl_percent}%)</span></td>
+      <td style="color:var(--text-dim)">${p.held}</td>
+      <td><button class="btn btn-sm btn-close" onclick="closeStockPos(${p.id})">Close</button></td>
+    </tr>`;
+  }
+  $('stock-positions-body').innerHTML = html + '</table>';
+}
+
+function renderStockHistory(data) {
+  $('stock-history-count').textContent = data.count;
+  if (!data.trades.length) {
+    $('stock-history-body').innerHTML = '<div class="empty-state">No stock trades yet</div>';
+    return;
+  }
+  let html = `<table><tr><th>Symbol</th><th>Entry</th><th>Exit</th><th>P&L</th><th>Status</th></tr>`;
+  for (const t of data.trades) {
+    const pc = pillClass(t.pnl_usd);
+    html += `<tr>
+      <td><b>${esc(t.symbol)}</b></td>
+      <td>$${t.entry_price.toFixed(2)}</td>
+      <td>${t.exit_price ? '$'+t.exit_price.toFixed(2) : '--'}</td>
+      <td><span class="pnl-pill ${pc}">${fmt(t.pnl_usd)}</span></td>
+      <td style="color:var(--text-dim)">${t.status}</td>
+    </tr>`;
+  }
+  $('stock-history-body').innerHTML = html + '</table>';
+}
+
+function renderPoliticianTrades(data) {
+  $('pol-trades-count').textContent = data.count;
+  if (!data.trades.length) {
+    $('pol-trades-body').innerHTML = '<div class="empty-state">No politician trades detected yet. Scans hourly.</div>';
+    return;
+  }
+  let html = `<table><tr><th>Politician</th><th>Symbol</th><th>Amount</th><th>Date</th><th></th></tr>`;
+  for (const t of data.trades) {
+    const amtLow = t.amount_low >= 1000 ? `$${(t.amount_low/1000).toFixed(0)}k` : `$${t.amount_low}`;
+    const amtHigh = t.amount_high >= 1000 ? `$${(t.amount_high/1000).toFixed(0)}k` : `$${t.amount_high}`;
+    html += `<tr>
+      <td>${esc(t.representative)}</td>
+      <td><b>${esc(t.symbol)}</b></td>
+      <td>${amtLow} - ${amtHigh}</td>
+      <td style="color:var(--text-dim)">${t.date}</td>
+      <td><button class="btn btn-sm btn-green" onclick="copyPolTrade('${t.symbol}')">Copy</button></td>
+    </tr>`;
+  }
+  $('pol-trades-body').innerHTML = html + '</table>';
+}
+
+async function buyStock() {
+  const symbol = $('stock-symbol-input').value.trim().toUpperCase();
+  const amount = parseFloat($('stock-amount-input').value);
+  if (!symbol || symbol.length < 1) { showToast('Enter a symbol', true); return; }
+  if (!amount || amount < 10) { showToast('Minimum $10', true); return; }
+
+  try {
+    const res = await fetch('/api/stocks/buy', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({symbol, amount_usd: amount}),
+    }).then(r => r.json());
+
+    if (res.success) {
+      showToast(`Bought ${symbol} for $${amount}`);
+      $('stock-symbol-input').value = '';
+      fetchStocks();
+    } else {
+      showToast(res.error, true);
+    }
+  } catch(e) {
+    showToast('Buy failed', true);
+  }
+}
+
+function copyPolTrade(symbol) {
+  $('stock-symbol-input').value = symbol;
+  $('stock-amount-input').value = '50';
+  buyStock();
+}
+
+async function closeStockPos(id) {
+  if (!confirm(`Close stock position #${id}?`)) return;
+  try {
+    const res = await fetch(`/api/stocks/close/${id}`, {method:'POST'}).then(r => r.json());
+    if (res.success) { showToast(res.message); fetchStocks(); }
+    else { showToast(res.error, true); }
+  } catch(e) { showToast('Close failed', true); }
+}
+
+// Initial fetch + auto-refresh every 10s
+fetchAll();
+fetchStocks();
+setInterval(fetchAll, 10000);
+setInterval(fetchStocks, 10000);
+</script>
+</body>
+</html>
